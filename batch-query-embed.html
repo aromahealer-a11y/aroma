@@ -18,10 +18,10 @@
     msds=檔名.pdf      例外檔名（檔名非標準規則時才需要）
     tds=檔名.pdf       同上
 
-  批次清單來自同目錄的 batches.json，由 .github/workflows/update-batches.yml
-  自動抓取原廠頁面更新。三種狀態：
-    有批次           → 下拉選單（近 3 年，至少留最新 3 批），另留一行小字可切手動輸入
-    讀不到／未同步   → 退回手動輸入批號
+  下拉清單來自同目錄的 stock.json（門市庫存批號，由盤點試算表的「批號同步」面板上傳）；
+  MSDS／TDS 檔名與「原廠有沒有逐批文件」仍看 batches.json。三種狀態：
+    有庫存批號       → 下拉選單，另留一行小字可切手動輸入
+    無庫存批號／讀不到 → 退回手動輸入批號
     原廠一份都沒掛   → 顯示「本產品目前無逐批分析文件」，不出現輸入框
                       （原廠日後補上，同步後自動變回下拉選單，商品頁不必再改）
 -->
@@ -182,29 +182,6 @@ a:focus-visible,select:focus-visible,input:focus-visible,button:focus-visible{ou
     };
   }
 
-  /**
-   * 下拉只列近 KEEP_YEARS 年的批次；周轉慢的品項（例如近年都沒出新批的精油）
-   * 至少保留最新 KEEP_MIN 批，免得清單變空。batches.json 仍保留完整歷史，
-   * 更舊的批號可用「改用輸入的」手動查。
-   * 批號含 DDMMYY（190626TR、AZ170226NC 皆同），轉成 YYMMDD 比大小；
-   * list 由 fetch-batches.mjs 排好新→舊。
-   */
-  const KEEP_YEARS = 3;
-  const KEEP_MIN   = 3;
-
-  function recent(list){
-    const ymd = b => {
-      const m = /(\d{2})(\d{2})(\d{2})/.exec(b);
-      return m ? m[3] + m[2] + m[1] : '000000';
-    };
-    const d = new Date();
-    const cut = String(d.getFullYear() - KEEP_YEARS).slice(-2)
-              + String(d.getMonth() + 1).padStart(2, '0')
-              + String(d.getDate()).padStart(2, '0');
-    const kept = list.filter(b => ymd(b) >= cut);
-    return kept.length >= KEEP_MIN ? kept : list.slice(0, KEEP_MIN);
-  }
-
   /** 下拉顯示＝商品代碼－批號，例：FLH002-220626F、FLE001-AZ170226NC */
   function label(batch){
     return CODE ? `${CODE}-${batch}` : batch;
@@ -326,27 +303,32 @@ a:focus-visible,select:focus-visible,input:focus-visible,button:focus-visible{ou
 
   apply('');   // 先讓 MSDS／TDS 可點
 
-  fetch('batches.json', { cache: 'no-cache' })
-    .then(r => r.ok ? r.json() : Promise.reject(new Error('batches.json 讀取失敗')))
-    .then(data => {
-      const p = (data.products || {})[CODE];
-      const list = p ? (IS_ANALYSE ? p.analyse : p.gc) || [] : [];
+  const getJson = f => fetch(f, { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null);
+
+  Promise.all([getJson('batches.json'), getJson('stock.json')])
+    .then(([data, stock]) => {
+      const p = data ? (data.products || {})[CODE] : null;
       if (p){
         if (p.msds && !MSDS_FILE) MSDS_FILE = p.msds;
         if (p.tds  && !TDS_FILE)  TDS_FILE  = p.tds;
         apply('');
       }
+      if (p && !(p.analyse || []).length && !(p.gc || []).length){
+        noBatches();
+        return;
+      }
+      if (!stock){
+        enableManual('清單暫時無法載入，請輸入批號。', false);
+        return;
+      }
+      const list = (stock.products || {})[CODE] || [];
       if (!list.length){
-        // 已登錄但原廠兩種批次文件都沒有 → 靜態說明；只是還沒同步到 → 退回手動輸入
-        const none = p && !(p.analyse || []).length && !(p.gc || []).length;
-        // 提示文字要壓在一行內：卡片模式 iframe 是固定高，折成兩行就會擠掉底下的「開啟 PDF」
-        if (none) noBatches();
-        else enableManual('尚無批次清單，請輸入批號。', false);
+        enableManual('請輸入瓶身批號。', false);
         return;
       }
 
       const sel = $('sel');
-      for (const b of recent(list)){
+      for (const b of list){
         const o = document.createElement('option');
         o.value = b; o.textContent = label(b);
         sel.appendChild(o);
