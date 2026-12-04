@@ -18,12 +18,11 @@
     msds=檔名.pdf      例外檔名（檔名非標準規則時才需要）
     tds=檔名.pdf       同上
 
-  下拉清單來自同目錄的 stock.json（門市庫存批號，由盤點試算表的「批號同步」面板上傳）；
-  MSDS／TDS 檔名與「原廠有沒有逐批文件」仍看 batches.json。三種狀態：
-    有庫存批號       → 下拉選單，另留一行小字可切手動輸入
-    無庫存批號／讀不到 → 退回手動輸入批號
-    原廠一份都沒掛   → 顯示「本產品目前無逐批分析文件」，不出現輸入框
-                      （原廠日後補上，同步後自動變回下拉選單，商品頁不必再改）
+  下拉清單只讀同目錄的 stock.json（由 GCMS/Analysis_sync 試算表面板 1-2 上傳）。
+    有批號           → 下拉選單，另留一行小字可切手動輸入
+    無批號／讀不到   → 手動輸入批號
+    FLK、FLB（不含 FLBE）→ 原廠無逐批文件，顯示說明，不出現輸入框
+  MSDS／TDS 預設檔名為 代碼.pdf／代碼FT.pdf，例外寫在 FILES。
 -->
 <style>
   *{ box-sizing:border-box; }
@@ -170,8 +169,14 @@ a:focus-visible,select:focus-visible,input:focus-visible,button:focus-visible{ou
   const IS_ANALYSE = /^FL(?:BE|[HVM])/.test(CODE);
   const GC_TYPE    = IS_ANALYSE ? 'Analyse' : 'Chromatographies';
 
-  let MSDS_FILE = P.get('msds') || '';
-  let TDS_FILE  = P.get('tds')  || '';
+  const NO_DOCS    = /^FL(?:K|B(?!E))/.test(CODE);
+  const FILES = {
+    FLEX006: { msds: 'FLEX006 CAFE TORIFIE BIO FDS 2026.pdf', tds: 'FLEX006 CAFE TORIFIE BIO FT 2026.pdf' },
+    FLJ006:  { tds: 'FLJ006 FT.pdf' }
+  };
+
+  const MSDS_FILE = P.get('msds') || (FILES[CODE] || {}).msds || '';
+  const TDS_FILE  = P.get('tds')  || (FILES[CODE] || {}).tds  || '';
 
   function urls(batch){
     const c = encodeURIComponent(CODE);
@@ -200,12 +205,6 @@ a:focus-visible,select:focus-visible,input:focus-visible,button:focus-visible{ou
     }
   }
 
-  /**
-   * 商品有登錄、但原廠一份批次文件都沒掛（analyse 與 gc 皆為空）。
-   * 這種商品沒有批號可輸入，叫客人輸入只會開到不存在的 PDF，
-   * 所以收掉輸入區與分析報告卡，改成一句靜態說明。
-   * 原廠日後補上文件，同步後就會自動變回下拉選單，商品頁不必再改。
-   */
   function noBatches(){
     $('row').style.display = 'none';
     $('fallback').hidden = true;
@@ -301,22 +300,17 @@ a:focus-visible,select:focus-visible,input:focus-visible,button:focus-visible{ou
     $('lGc').querySelector('.arrow').textContent = '開啟 PDF \u2197\uFE0E';
   }
 
-  apply('');   // 先讓 MSDS／TDS 可點
+  apply('');
 
-  const getJson = f => fetch(f, { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null);
+  if (NO_DOCS){
+    noBatches();
+    return;
+  }
 
-  Promise.all([getJson('batches.json'), getJson('stock.json')])
-    .then(([data, stock]) => {
-      const p = data ? (data.products || {})[CODE] : null;
-      if (p){
-        if (p.msds && !MSDS_FILE) MSDS_FILE = p.msds;
-        if (p.tds  && !TDS_FILE)  TDS_FILE  = p.tds;
-        apply('');
-      }
-      if (p && !(p.analyse || []).length && !(p.gc || []).length){
-        noBatches();
-        return;
-      }
+  fetch('stock.json', { cache: 'no-cache' })
+    .then(r => r.ok ? r.json() : null)
+    .catch(() => null)
+    .then(stock => {
       if (!stock){
         enableManual('清單暫時無法載入，請輸入批號。', false);
         return;
