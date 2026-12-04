@@ -53,6 +53,7 @@ FLV051
 
 # 植物脂 FLBE（Botanical Butters）
 FLBE001
+FLBE002
 
 # 蒸餾液 FLH
 FLH002
