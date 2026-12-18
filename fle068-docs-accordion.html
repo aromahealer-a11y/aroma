@@ -11,7 +11,7 @@ body { margin: 0; color: #303840; font-family: "Noto Sans TC", "PingFang TC", "M
 .pill { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 52px; padding: 12px 18px; border: 0; border-radius: 26px; background: #f5f4f1; color: inherit; font: inherit; font-weight: 600; text-align: left; text-decoration: none; cursor: pointer; }
 .pill:hover { background: #e9e7e2; }
   .pill:focus-visible, .list a:focus-visible { outline: 2px solid #495990; outline-offset: 3px; }
-button[aria-expanded="true"] { border-radius: 18px 18px 0 0; background: #495990; color: #fff; }
+.pill[aria-expanded="true"] { border-radius: 18px 18px 0 0; background: #495990; color: #fff; }
 .list { padding: 4px 0; border-radius: 0 0 18px 18px; background: #f5f4f1; max-height: 260px; overflow: auto; }
 .list[hidden] { display: none; }
 .list a, .status { display: block; padding: 12px 18px; min-height: 44px; color: inherit; overflow-wrap: anywhere; }
