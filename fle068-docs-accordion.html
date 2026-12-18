@@ -34,7 +34,7 @@ const toggle = document.getElementById('toggle');
 const panel = document.getElementById('batches');
 const status = document.getElementById('status');
 document.getElementById('msds').href = urlFor('Fiche de sécurité', CODE + '.pdf');
-document.getElementById('tds').href = urlFor('Fiche technique', CODE + ' FT.pdf');
+document.getElementById('tds').href = urlFor('Fiche technique', CODE + 'FT.pdf');
 toggle.addEventListener('click', () => { const open = toggle.getAttribute('aria-expanded') !== 'true'; toggle.setAttribute('aria-expanded', String(open)); panel.hidden = !open; sendHeight(); });
 function sendHeight() { const height = Math.ceil(document.getElementById('docs').getBoundingClientRect().height); ['https://aromahealer.net', 'https://www.aromahealer.net'].forEach(origin => window.parent.postMessage({type: 'fle068-docs-height', height}, origin)); }
 window.addEventListener('message', e => { if (['https://aromahealer.net', 'https://www.aromahealer.net'].includes(e.origin) && e.data === 'request-fle068-height') sendHeight(); });
