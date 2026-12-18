@@ -22,9 +22,9 @@ body { margin: 0; color: #303840; font-family: "Noto Sans TC", "PingFang TC", "M
   </head>
   <body>
   <div class="docs" id="docs">
-  <div><button class="pill" id="toggle" type="button" aria-expanded="false" aria-controls="batches"><span>GC/MS</span><span class="icon" aria-hidden="true">↓</span></button><div class="list" id="batches" hidden><p class="status" id="status" role="status">載入批號中…</p></div></div>
-  <a class="pill" id="msds" target="_blank" rel="noopener"><span>MSDS</span><span class="icon" aria-hidden="true">↓</span></a>
-  <a class="pill" id="tds" target="_blank" rel="noopener"><span>TDS</span><span class="icon" aria-hidden="true">↓</span></a>
+  <div><button class="pill" id="toggle" type="button" aria-expanded="false" aria-controls="batches"><span>GC/MS 氣相質譜分析</span><span class="icon" aria-hidden="true">↓</span></button><div class="list" id="batches" hidden><p class="status" id="status" role="status"></p></div></div>
+  <a class="pill" id="msds" target="_blank" rel="noopener"><span>MSDS 安全資料</span><span class="icon" aria-hidden="true">↓</span></a>
+  <a class="pill" id="tds" target="_blank" rel="noopener"><span>TDS 技術規格</span><span class="icon" aria-hidden="true">↓</span></a>
   </div>
   <script>
   const CODE = 'FLE068';
@@ -42,11 +42,11 @@ if (window.ResizeObserver) new ResizeObserver(sendHeight).observe(document.getEl
 window.addEventListener('load', sendHeight);
 fetch('stock.json', {cache: 'no-cache'}).then(r => { if (!r.ok) throw new Error('stock'); return r.json(); }).then(stock => {
 const list = (stock.products || {})[CODE] || [];
-if (!Array.isArray(list) || !list.length) { status.textContent = '目前沒有可顯示的批號。'; sendHeight(); return; }
+if (!Array.isArray(list) || !list.length) { status.remove(); sendHeight(); return; }
 status.remove();
 list.forEach(batch => { const a = document.createElement('a'); a.textContent = CODE + '-' + batch; a.href = urlFor('Chromatographies', CODE + batch + '.pdf'); a.target = '_blank'; a.rel = 'noopener'; panel.appendChild(a); });
 sendHeight();
-}).catch(() => { status.textContent = '批號暫時無法載入，請稍後再試。'; sendHeight(); });
+}).catch(() => { status.remove(); sendHeight(); });
 </script>
   </body>
   </html>
